@@ -20,7 +20,7 @@ namespace backend.Controllers
             _env = env;
         }
 
-        // ✅ GET: /api/community/members
+        //GET: /api/community/members
         [HttpGet("members")]
         public async Task<IActionResult> GetAllMembers()
         {
@@ -31,7 +31,7 @@ namespace backend.Controllers
             return Ok(users);
         }
 
-        // ✅ POST: /api/community/threads (Only for registered users)
+        // POST: /api/community/threads (Only for registered users)
         [Authorize]
         [HttpPost("threads")]
         public async Task<IActionResult> CreateThread([FromForm] CommunityThreadDto dto)

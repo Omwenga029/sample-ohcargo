@@ -15,8 +15,8 @@ namespace backend.Models
         [Required]
         public string Password { get; set; } = string.Empty;
 
-        // Navigation properties
+     
         public ICollection<CommunityThread> Threads { get; set; } = new List<CommunityThread>();
-        public bool IsMember { get; set; } = true; // All registered users are considered members
+        public bool IsMember { get; set; } = true; 
     }
 }
