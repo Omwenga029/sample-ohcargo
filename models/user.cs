@@ -14,8 +14,10 @@ namespace backend.Models
 
         [Required]
         public string Password { get; set; } = string.Empty;
+        public string? Bio { get; set; }
+        public string? ProfilePictureUrl { get; set; }
 
-     
+
         public ICollection<CommunityThread> Threads { get; set; } = new List<CommunityThread>();
         public bool IsMember { get; set; } = true; 
     }

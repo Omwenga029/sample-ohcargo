@@ -14,49 +14,45 @@ namespace backend.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IWebHostEnvironment _env;
-        private readonly IHttpContextAccessor _httpContext;
 
-        public ThreadsController(AppDbContext context, IWebHostEnvironment env, IHttpContextAccessor httpContext)
+        public ThreadsController(AppDbContext context, IWebHostEnvironment env)
         {
             _context = context;
             _env = env;
-            _httpContext = httpContext;
         }
 
         [HttpPost]
         [Authorize]
         public async Task<IActionResult> CreateThread([FromForm] CommunityThreadDto dto)
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
-            if (userIdClaim == null) return Unauthorized("User not found");
-
-            int userId = int.Parse(userIdClaim.Value);
+            var userIdClaim = User.FindFirst("sub");
+            if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out int userId))
+                return Unauthorized("Invalid or missing user ID in token");
 
             string? imageUrl = null;
             string? videoUrl = null;
 
+            var uploadsDir = Path.Combine(_env.WebRootPath, "uploads");
+            if (!Directory.Exists(uploadsDir))
+                Directory.CreateDirectory(uploadsDir);
+
             if (dto.Image != null)
             {
-                var imagePath = Path.Combine("uploads", Guid.NewGuid().ToString() + Path.GetExtension(dto.Image.FileName));
-                var fullImagePath = Path.Combine(_env.WebRootPath, imagePath);
-                Directory.CreateDirectory(Path.GetDirectoryName(fullImagePath)!);
-                using (var stream = new FileStream(fullImagePath, FileMode.Create))
-                {
-                    await dto.Image.CopyToAsync(stream);
-                }
-                imageUrl = "/" + imagePath.Replace("\\", "/");
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(dto.Image.FileName)}";
+                var fullPath = Path.Combine(uploadsDir, fileName);
+                using var stream = new FileStream(fullPath, FileMode.Create);
+                await dto.Image.CopyToAsync(stream);
+                imageUrl = $"/uploads/{fileName}";
             }
 
+            // Save video
             if (dto.Video != null)
             {
-                var videoPath = Path.Combine("uploads", Guid.NewGuid().ToString() + Path.GetExtension(dto.Video.FileName));
-                var fullVideoPath = Path.Combine(_env.WebRootPath, videoPath);
-                Directory.CreateDirectory(Path.GetDirectoryName(fullVideoPath)!);
-                using (var stream = new FileStream(fullVideoPath, FileMode.Create))
-                {
-                    await dto.Video.CopyToAsync(stream);
-                }
-                videoUrl = "/" + videoPath.Replace("\\", "/");
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(dto.Video.FileName)}";
+                var fullPath = Path.Combine(uploadsDir, fileName);
+                using var stream = new FileStream(fullPath, FileMode.Create);
+                await dto.Video.CopyToAsync(stream);
+                videoUrl = $"/uploads/{fileName}";
             }
 
             var thread = new CommunityThread
