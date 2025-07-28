@@ -1,6 +1,7 @@
 using backend.Data;
 using backend.Models;
 using backend.Models.DTOs;
+using Microsoft.AspNetCore.Authorization; // Add this line
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -65,7 +66,6 @@ namespace backend.Controllers
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.Password))
                 return Unauthorized("Invalid credentials");
 
-
             var jwtKey = _configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key missing");
             var jwtIssuer = _configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer missing");
             var jwtAudience = _configuration["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience missing");
@@ -97,5 +97,30 @@ namespace backend.Controllers
 
             return Ok(new { token = tokenString });
         }
+
+
+        // NEW TEST ENDPOINT
+        [HttpGet("test")]
+        [Authorize]
+        public IActionResult Test()
+        {
+            var userIdClaim = User.FindFirst("sub");
+            return Ok(new
+            {
+                Message = "Authorized!",
+                UserId = userIdClaim?.Value,
+                Claims = User.Claims.Select(c => new { c.Type, c.Value })
+            });
+        }
+        
+         [HttpGet("servertime")]
+         [AllowAnonymous]
+        public IActionResult GetServerTime()
+{
+             return Ok(new {
+             ServerTimeUTC = DateTime.UtcNow,
+             ServerTimeLocal = DateTime.Now
+    });
+}
     }
 }
