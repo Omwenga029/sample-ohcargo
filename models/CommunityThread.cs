@@ -17,5 +17,8 @@ namespace backend.Models
 
         public int UserId { get; set; }
         public User User { get; set; } = null!;
+        
+        public ICollection<Comment> Comments { get; set; } = new List<Comment>();
+        public ICollection<Like> Likes { get; set; } = new List<Like>();
     }
 }

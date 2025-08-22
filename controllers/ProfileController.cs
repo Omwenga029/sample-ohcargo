@@ -21,7 +21,56 @@ namespace backend.Controllers
             _env = env;
         }
 
-        // PUT: api/profile/update
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> GetProfile()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");
+            if (userIdClaim == null) return Unauthorized("User ID not found in token");
+
+            int userId = int.Parse(userIdClaim.Value);
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return NotFound("User not found");
+
+            var postsCount = await _context.CommunityThreads.CountAsync(t => t.UserId == userId);
+
+            var userPosts = await _context.CommunityThreads
+                .Where(t => t.UserId == userId)
+                .Include(t => t.User)
+                .OrderByDescending(t => t.CreatedAt)
+                .Select(t => new CommunityThreadResponseDto
+                {
+                    Id = t.Id,
+                    Content = t.Content,
+                    ImageUrl = t.ImageUrl,
+                    VideoUrl = t.VideoUrl,
+                    Username = t.User.Username,
+                    ProfilePictureUrl = t.User.ProfilePictureUrl ?? GetDefaultAvatarPath() ?? "/placeholders/avatar.png",
+                    Likes = t.Likes.Count,
+                    CommentsCount = t.Comments.Count,
+                    CreatedAt = t.CreatedAt
+                })
+                .ToListAsync();
+
+            var profileDto = new UserProfileDto
+            {
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Bio = user.Bio ?? "",
+                Location = "Not specified",
+                JoinDate = user.LastOnline?.ToString("MMMM yyyy") ?? DateTime.UtcNow.ToString("MMMM yyyy"),
+                FollowingCount = 0,
+                FollowersCount = 0,
+                PostsCount = postsCount,
+                ProfilePictureUrl = user.ProfilePictureUrl,
+                Username = user.Username,
+                Email = user.Email,
+                Posts = userPosts
+            };
+
+            return Ok(profileDto);
+        }
+
         [Authorize]
         [HttpPut("update")]
         public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
@@ -84,6 +133,12 @@ namespace backend.Controllers
                 message = "Profile picture updated successfully",
                 user.ProfilePictureUrl
             });
+        }
+        
+        private string? GetDefaultAvatarPath()
+        {
+            var defaultAvatarPath = Path.Combine(_env.WebRootPath, "placeholders", "avatar.png");
+            return System.IO.File.Exists(defaultAvatarPath) ? "/placeholders/avatar.png" : null;
         }
     }
 }
